@@ -1,0 +1,15 @@
+{
+  "name": "relay-development",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/engine.test.cjs",
+    "test:desktop": "node tests/desktop.cjs",
+    "test:live": "node tests/desktop.cjs --live",
+    "icons": "node tools/build_icons.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "sharp": "0.35.6"
+  }
+}

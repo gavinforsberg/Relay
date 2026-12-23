@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://speed.cloudflare.com; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Relay</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="engine.js" defer></script>
+  <script src="meter.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="mark.svg" alt="">Relay</div>
+    <nav aria-label="Views">
+      <button id="test-tab" aria-current="page" data-icon="gauge">Speed test</button>
+      <button id="history-tab" data-icon="history">History</button>
+    </nav>
+    <div class="tools">
+      <div class="online" id="online" role="status">Online</div>
+      <button id="settings" class="icon-btn" aria-label="Settings" title="Settings" data-icon="settings"></button>
+    </div>
+  </header>
+
+  <main id="test-page">
+    <section class="hero" aria-label="Speed test">
+      <canvas id="waves" aria-hidden="true"></canvas>
+      <div class="dial">
+        <svg viewBox="0 0 460 384" id="gauge" aria-hidden="true"></svg>
+        <div class="readout">
+          <div id="phase" role="status">Ready</div>
+          <div id="reading">0.00</div>
+          <div id="unit">Mbps</div>
+        </div>
+        <button class="primary" id="action" data-icon="play">Start test</button>
+      </div>
+      <div class="outcome">
+        <div id="progress" hidden><div id="bar"></div><span id="percent"></span></div>
+        <button id="details" data-icon="chart" hidden>View results</button>
+        <div id="failure" role="alert" hidden></div>
+      </div>
+    </section>
+    <div class="dashboard">
+      <section class="metrics" aria-label="Test metrics" id="metrics"></section>
+      <footer>
+        <button id="server" class="server" aria-label="Test server and privacy">
+          <span class="icon" data-icon="globe"></span>
+          <span>Cloudflare</span><span class="bullet">·</span><span id="colo">Automatic</span>
+          <span data-icon="info" class="hint"></span>
+        </button>
+        <div class="profile">
+          <span id="cap">Up to 150 MB</span>
+          <button id="mode" aria-expanded="false" aria-controls="modes" aria-haspopup="true">
+            <span data-icon="sliders"></span><span id="mode-name">Standard test</span><span data-icon="chevron"></span>
+          </button>
+          <div id="modes" class="popover" hidden>
+            <button data-mode="quick"><b>Quick test</b><small>Up to 20 MB of test data</small><span data-icon="check"></span></button>
+            <button data-mode="standard"><b>Standard test</b><small>Up to 150 MB of test data</small><span data-icon="check"></span></button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </main>
+  <main id="history-page" hidden>
+    <div class="history-head">
+      <div><h1>Test history</h1><p id="history-note"></p></div>
+      <div class="controls">
+        <button class="secondary" id="export" data-icon="export">Export CSV</button>
+        <button class="secondary" id="clear" data-icon="trash">Clear</button>
+      </div>
+    </div>
+    <div class="empty" id="empty">
+      <span class="empty-icon" data-icon="history"></span>
+      <h2>No saved tests</h2>
+      <p id="empty-note"></p>
+      <button class="secondary" id="back" data-icon="gauge">Go to speed test</button>
+    </div>
+    <div id="history-table" hidden>
+      <div class="history-grid headings"><span>Date and time</span><span>Download</span><span>Upload</span><span>Latency</span><span>Jitter</span><span></span></div>
+      <div id="rows"></div>
+    </div>
+  </main>
+
+  <dialog id="modal" aria-labelledby="modal-title">
+    <div class="modal-top">
+      <h2 id="modal-title"></h2>
+      <button id="close" class="icon-btn" aria-label="Close" data-icon="x"></button>
+    </div>
+    <div id="content"></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

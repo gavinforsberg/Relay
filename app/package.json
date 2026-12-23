@@ -1,0 +1,8 @@
+{
+  "name": "relay-speedtest",
+  "productName": "Relay",
+  "version": "1.0.0",
+  "description": "Measure internet speed, latency and jitter against Cloudflare's network.",
+  "main": "main.cjs",
+  "private": true
+}
