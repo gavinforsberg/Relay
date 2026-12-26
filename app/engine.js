@@ -11,7 +11,8 @@
     },
     standard: {
       probes: 16, targetMs: 700, phaseMs: 9000,
-      download: [100, 100, 200, 500, 1000, 2000, 4000, 8000, 12000, 12000, 25000, 25000],
+      // Keep downloads at or below 10 MB. Cloudflare rejects some larger sizes with HTTP 403.
+      download: [100, 100, 200, 500, 1000, 2000, 6000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000],
       upload:   [100, 100, 200, 500, 1000, 2000, 4000, 8000, 8000, 12000, 12000, 12000]
     }
   };

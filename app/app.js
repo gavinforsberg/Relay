@@ -147,7 +147,7 @@
         <input type="checkbox" role="switch" id="keep" ${prefs.history?'checked':''}></label>
       <label class="between row"><div><b>Reduce motion</b><p>Disable moving waves and gauge transitions.</p></div>
         <input type="checkbox" role="switch" id="reduce" ${prefs.reduce?'checked':''}></label>
-      <p class="version">Relay 1.0.0 · Independent speed test using Cloudflare’s network</p>`);
+      <p class="version">Relay 1.0.1 · Independent speed test using Cloudflare’s network</p>`);
     $('profile').value=prefs.mode;
     $('content').onchange=()=>{
       prefs.mode=$('profile').value;

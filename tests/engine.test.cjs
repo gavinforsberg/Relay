@@ -107,6 +107,7 @@ for (const [mode, maxMB, probes] of [['quick', 20, 8], ['standard', 150, 16]]) {
       assert.equal(options.credentials, 'omit');
       assert.equal(options.cache, 'no-store');
       assert.equal(options.redirect, 'error');
+      if (phase === 'download') assert.ok(Number(endpoint.searchParams.get('bytes')) <= 10e6, 'Download exceeds 10 MB');
     }
     assert.equal(timers.size, 0);
   });
