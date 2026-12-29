@@ -1,12 +1,51 @@
 const { app, BrowserWindow, Menu, session, ipcMain, dialog, nativeTheme, screen } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
+const disk = require('node:fs');
+const { probe } = require('./probes.cjs');
 const { pathToFileURL } = require('node:url');
 
 const isMac = process.platform === 'darwin';
 const entry = path.join(__dirname,'index.html');
 const localURL = pathToFileURL(entry).href;
 let windowRef;
+let activeProbe;
+
+function trusted(event) {
+  return event.sender === windowRef?.webContents && event.senderFrame === event.sender.mainFrame &&
+    event.senderFrame.url === localURL;
+}
+
+function setupTests() {
+  const file = path.join(app.getPath('userData'), 'relay-history.json');
+  // Small, bounded writes finish before a window close. Rename only after a complete write.
+  ipcMain.on('relay-history', (event, value) => {
+    event.returnValue = historyOperation(event, value);
+  });
+  function historyOperation(event, value) {
+    if (!trusted(event)) return false;
+    try {
+      if (value === undefined) return JSON.parse(disk.readFileSync(file, 'utf8'));
+      if (!Array.isArray(value) || value.length > 100) return false;
+      const json = JSON.stringify(value);
+      if (json.length > 500000) return false;
+      disk.writeFileSync(file+'.tmp', json, {mode:0o600, flush:true});
+      disk.renameSync(file+'.tmp', file);
+      return true;
+    } catch (err) { return value === undefined && err.code === 'ENOENT' ? null : false; }
+  }
+  ipcMain.handle('relay-probe', async event => {
+    if (!trusted(event) || activeProbe) return null;
+    const current = activeProbe = new AbortController();
+    try { return await probe(current.signal); }
+    finally { if (activeProbe === current) activeProbe = null; }
+  });
+  ipcMain.on('relay-stop', event => { if (trusted(event)) stopProbe(); });
+}
+function stopProbe() {
+  activeProbe?.abort();
+  activeProbe = null;
+}
 
 function createWindow() {
   const {width,height} = screen.getPrimaryDisplay().workAreaSize;
@@ -30,7 +69,7 @@ function createWindow() {
   win.webContents.on('will-navigate', event => event.preventDefault());
   win.webContents.on('will-attach-webview', event => event.preventDefault());
   win.once('ready-to-show', () => win.show());
-  win.on('closed', () => { windowRef = null; });
+  win.on('closed', () => { stopProbe(); windowRef = null; });
   win.loadFile(entry);
 }
 
@@ -45,6 +84,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.whenReady().then(() => {
     nativeTheme.themeSource = 'dark';
+    setupTests();
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, reply) => reply(false));
     session.defaultSession.setPermissionCheckHandler(() => false);
     Menu.setApplicationMenu(isMac ? Menu.buildFromTemplate([

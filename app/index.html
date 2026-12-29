@@ -45,6 +45,11 @@
     </section>
     <div class="dashboard">
       <section class="metrics" aria-label="Test metrics" id="metrics"></section>
+      <section class="network" aria-label="Connection details">
+        <button id="address" title="Show or hide public IP address" disabled><span>Public IP</span><b id="ip">—</b><span id="eye"></span></button>
+        <div title="Approximate network location. A VPN may change this."><span>Location</span><b id="location">—</b></div>
+        <button id="loss"><span>Packet loss</span><b id="loss-value">—</b><span data-icon="info"></span></button>
+      </section>
       <footer>
         <button id="server" class="server" aria-label="Test server and privacy">
           <span class="icon" data-icon="globe"></span>
@@ -79,7 +84,7 @@
       <button class="secondary" id="back" data-icon="gauge">Go to speed test</button>
     </div>
     <div id="history-table" hidden>
-      <div class="history-grid headings"><span>Date and time</span><span>Download</span><span>Upload</span><span>Latency</span><span>Jitter</span><span></span></div>
+      <div class="history-grid headings"><span>Date and time</span><span>Download</span><span>Upload</span><span>Latency</span><span>Jitter</span><span>Loss</span><span></span></div>
       <div id="rows"></div>
     </div>
   </main>

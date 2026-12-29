@@ -52,7 +52,7 @@
     return (download ? finished : headersAt) - started;
   }
 
-  async function run({ mode = 'standard', signal, onUpdate = () => {} } = {}) {
+  async function run({ mode = 'standard', signal, onUpdate = () => {}, onNetwork = () => {} } = {}) {
     if (mode !== 'standard' && mode !== 'quick') throw new RangeError('Unknown test mode.');
     checkAbort(signal);
     const profile = profiles[mode];
@@ -115,8 +115,9 @@
         if (data.byteLength > limit || (!upload && data.byteLength !== size)) {
           throw new Error('Cloudflare returned an incomplete or unexpected test payload. Try again.');
         }
-        if (!state.server) state.server = serverCode(headers.get('cf-meta-colo'));
+        if (!state.server) state.server = serverCode(headers.get('cf-meta-colo')) || serverCode(headers.get('colo'));
         const ms = elapsed(url, sent, headersAt, finished, phase);
+        onNetwork({ip:headers.get('cf-meta-ip'), city:headers.get('cf-meta-city'), country:headers.get('cf-meta-country')});
         if (!(ms > 0)) throw new Error('Unable to time the test request. Try again.');
         return ms;
       } catch (error) {

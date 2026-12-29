@@ -25,9 +25,10 @@ button .svg,button span{pointer-events:none}
 header{
   background:#0e111b;border-bottom:1px solid #1c2231;height:var(--header);
   padding:0 36px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
-  -webkit-app-region:drag;position:sticky;top:0;z-index:3
+  position:sticky;top:0;z-index:3
 }
-header button,nav{-webkit-app-region:no-drag}
+header button,nav,nav *{-webkit-app-region:no-drag}
+.brand{-webkit-app-region:drag;max-width:calc(50vw - 245px);min-width:110px}
 body.win32 header{padding-right:calc(100vw - env(titlebar-area-width, 100vw) + 20px)}
 body.darwin header{padding-left:103px}
 @media(min-width:880px){
@@ -229,3 +230,34 @@ select{background:#1e2639;border:1px solid #333e56;border-radius:8px;padding:7px
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 body.reduced *{transition:none!important}
+.metrics{border-radius:20px 20px 0 0;padding-block:clamp(14px,2.35vh,26px)}
+.network{display:grid;grid-template-columns:1.1fr 1.2fr 1fr;border:1px solid #252d40;border-top:0;background:#0f1420;border-radius:0 0 20px 20px}
+.network>*,.network button{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;padding:13px 10px;color:var(--sub);font-size:13px}
+.network b{font-weight:550;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.network .svg{width:15px;height:15px}
+.network button:disabled{opacity:1}
+.network button:not(:disabled):hover b{color:#97b6ff}
+.network #address.visible{flex-wrap:wrap}
+#address.visible b{user-select:text;pointer-events:auto;overflow-wrap:anywhere;white-space:normal}
+.history-grid{grid-template-columns:1.65fr 1.2fr 1.16fr 1fr .9fr .65fr 18px}
+#rows .when small{white-space:normal}
+.network-summary{margin-top:12px;font-size:13px;color:#b8c4dd;overflow-wrap:anywhere}
+#test-tab.active-test::after{content:'';background:var(--cyan);width:6px;height:6px;border-radius:50%}
+.dial{width:clamp(335px,min(57vw,calc((100vh - 355px)*1.13)),632px)}
+@media(max-height:740px){
+  .network>*,.network button{padding:9px 6px;font-size:12px}
+  .metrics{padding-block:12px}
+  .dial{width:clamp(313px,min(58vw,calc((100vh - 321px)*1.1)),472px)}
+  .hero{min-height:312px}
+  footer{min-height:56px;padding:8px 3px}
+}
+@media(max-width:930px){
+  #rows button{font-size:13px}
+  .history-grid{gap:4px;padding-inline:11px}
+  #rows small{font-size:11px}
+  .network>*,.network button{font-size:12px;gap:6px}
+}
+@media(max-width:700px){
+  .network{grid-template-columns:1fr}
+  .brand{min-width:0}
+}

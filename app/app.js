@@ -3,6 +3,7 @@
   const $ = id => document.getElementById(id);
   if (window.desktop) document.body.classList.add(desktop.platform);
   const symbols = {
+    eye:'<path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>',
     gauge:'<path d="M3.4 18a10 10 0 1 1 17.2 0H3.4Zm8.6-5 5-5"/><circle cx="12" cy="13" r="1.3"/>',
     history:'<path d="M3 11a9 9 0 1 1 2.25 7M3 5v6h6m3-4v5l3.5 2"/>',
     settings:'<path d="m10 2-.6 2.35-2.17 1.27-2.35-.68-2.02 3.5 1.75 1.72v3.68l-1.75 1.72 2.02 3.5 2.35-.68 2.17 1.27L10 22h4l.6-2.35 2.17-1.27 2.35.68 2.02-3.5-1.75-1.72v-3.68l1.75-1.72-2.02-3.5-2.35.68-2.17-1.27L14 2z"/><circle cx="12" cy="12" r="3.4"/>',
@@ -49,6 +50,18 @@
     catch { return fallback; }
   }
   function save(key,value) {
+    if(key==='history' && window.desktop){
+      try{
+        if(desktop.writeHistory(value)){
+          persistent=true;
+          try{localStorage.removeItem(prefix+key);}catch{}
+          return;
+        }
+      }catch{}
+      persistent=false;
+      notify('Could not update the history file. Changes are only in memory.');
+      return;
+    }
     try { localStorage.setItem(prefix+key,JSON.stringify(value)); }
     catch {
       persistent=false;
@@ -56,7 +69,7 @@
     }
   }
   const options = load('preferences',{});
-  const prefs = {mode:options.mode==='quick'?'quick':'standard',history:options.history!==false,reduce:!!options.reduce};
+  const prefs = {mode:options.mode==='quick'?'quick':'standard',history:options.history!==false,reduce:!!options.reduce,probe:options.probe!==false};
   function valid(row){
     const safe = n=>Number.isFinite(n) && n>=0;
     return row && keys.every(k=>safe(row[k])) && safe(row.bytes) && safe(row.duration) &&
@@ -65,8 +78,55 @@
       (row.server===null || (typeof row.server==='string' && /^[A-Z]{3}$/.test(row.server))) &&
       ['latency','download','upload'].every(k=>Array.isArray(row.samples?.[k]) && row.samples[k].length<=64 && row.samples[k].every(safe));
   }
-  const data = load('history',[]);
+  let stored=null;
+  if(window.desktop){
+    try{stored=desktop.readHistory();}catch{stored=false;}
+    if(stored===false) persistent=false;
+  }
+  const data = Array.isArray(stored)?stored:load('history',[]);
   let history = Array.isArray(data) ? data.filter(valid).slice(0,100) : [];
+  if(window.desktop && stored===null && history.length) save('history',history);
+  let network={}, revealed=false;
+  const safeCity = city=>typeof city==='string' && /^[\p{L}\p{M}][\p{L}\p{M} .’'()-]{0,70}$/u.test(city)?city:'';
+  const countryName = code=>{
+    if(typeof code!=='string'||!/^[A-Z]{2}$/.test(code)||code==='XX') return '';
+    return new Intl.DisplayNames(['en'],{type:'region'}).of(code);
+  };
+  const locationOf = row=>[safeCity(row.city),countryName(row.country)].filter(Boolean).join(', ');
+  const hasLoss = row=>row.probes?.sent===10 && Number.isInteger(row.probes.received) && row.probes.received>0 && row.probes.received<=10;
+  const lossOf = row=>hasLoss(row)?(10-row.probes.received)*10+'%':row.probes===false?'Off':row.probes===null?'Unavailable':'—';
+  function drawNetwork(){
+    $('address').disabled=!network.ip;
+    $('ip').textContent=network.ip?(revealed?network.ip:'••••••••'):'—';
+    $('address').classList.toggle('visible',revealed);
+    $('address').setAttribute('aria-pressed',revealed);
+    $('eye').innerHTML=network.ip?icon('eye'):'';
+    $('location').textContent=locationOf(network)||(network.finished?'Unavailable':'—');
+    $('location').title=locationOf(network);
+    $('loss-value').textContent=network.pending?'Measuring…':lossOf(network);
+  }
+  function networkUpdate(meta){
+    if(typeof meta.ip==='string' && /^[a-fA-F0-9:.]{3,45}$/.test(meta.ip)) network.ip=meta.ip;
+    if(countryName(meta.country)) network.country=meta.country;
+    if(safeCity(meta.city)) network.city=meta.city;
+    if(/^[A-Z]{3}$/.test(meta.server||'')) network.server=meta.server;
+  }
+  async function trace(signal){
+    try{
+      const response=await fetch('https://speed.cloudflare.com/cdn-cgi/trace',{
+        credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',
+        signal:AbortSignal.any([signal,AbortSignal.timeout(3500)])
+      });
+      if(!response.ok)return;
+      const fields=new URLSearchParams((await response.text()).trim().split(/\r?\n/).join('&'));
+      if(signal.aborted)return;
+      networkUpdate({ip:fields.get('ip'),country:fields.get('loc'),server:fields.get('colo')});
+      if($('colo').textContent==='Automatic' && network.server)$('colo').textContent=network.server;
+      drawNetwork();
+    }catch{} // Missing metadata must never invalidate a speed test.
+  }
+  $('address').onclick=()=>{revealed=!revealed;drawNetwork();};
+  $('loss').onclick=()=>modal('Packet loss','<p>Relay sends 10 ICMP echo requests to Cloudflare’s 1.1.1.1 during the test. Each missing reply adds 10 percentage points. This short sample can miss intermittent problems.</p><p>If all probes go unanswered or ping fails, Relay shows Unavailable. Some networks block ICMP. This measurement uses a different path and protocol from a game or call.</p>');
   const nameOf = mode => mode==='quick'?'Quick':'Standard';
   const speed = n => n.toFixed(n>=1000?0:n>=100?1:2);
   const ms = n => n==null?'—':String(Math.round(n*10)/10);
@@ -137,7 +197,7 @@
     <h3>Data use</h3>
     <p>Quick tests transfer up to 20 MB of test data. Standard tests use up to 150 MB for more samples. Protocol overhead adds a little more. You can stop a test at any time.</p>
     <h3>What leaves this device</h3>
-    <p>Cloudflare receives your IP address and test requests. Uploads contain generated bytes. Relay keeps saved results on this device and never includes your IP address in history.</p>`);
+    <p>Cloudflare receives your IP address and test requests, including a location lookup and optional pings to 1.1.1.1. Uploads contain generated bytes. Location estimates may reflect your VPN. Select Public IP to reveal your address. Saved results and CSV files include approximate location but exclude IP addresses.</p>`);
   $('settings').onclick=()=>{
     modal('Settings',`
       <label class="between row"><div><b>Test mode</b><p>Maximum test data per run</p></div>
@@ -147,12 +207,15 @@
         <input type="checkbox" role="switch" id="keep" ${prefs.history?'checked':''}></label>
       <label class="between row"><div><b>Reduce motion</b><p>Disable moving waves and gauge transitions.</p></div>
         <input type="checkbox" role="switch" id="reduce" ${prefs.reduce?'checked':''}></label>
-      <p class="version">Relay 1.0.1 · Independent speed test using Cloudflare’s network</p>`);
+      <label class="between row"><div><b>Measure packet loss</b><p>Send 10 pings to 1.1.1.1 during each test.</p></div>
+        <input type="checkbox" role="switch" id="probe" ${prefs.probe?'checked':''} ${controller?'disabled':''}></label>
+      <p class="version">Relay 1.1.0 · Independent speed test using Cloudflare’s network</p>`);
     $('profile').value=prefs.mode;
     $('content').onchange=()=>{
       prefs.mode=$('profile').value;
       prefs.history=$('keep').checked;
       prefs.reduce=$('reduce').checked;
+      prefs.probe=$('probe').checked;
       applyPrefs(); save('preferences',prefs); renderHistory();
     };
   };
@@ -183,7 +246,8 @@
     $('reading').textContent=reading;
     $('reading').className=reading.length>=7?'tiny':reading.length>=6?'small':'';
     RelayMeter.meter(n,!!phase);
-    $('colo').textContent=state.server||'Automatic';
+    $('colo').textContent=state.server||network.server||'Automatic';
+    drawNetwork();
     keys.forEach(k=>{
       $('value-'+k).textContent=format(state[k],k);
       $('value-'+k).toggleAttribute('data-null',state[k]==null);
@@ -198,8 +262,7 @@
     $('action').innerHTML=value?icon('stop')+'Stop test':result?icon('again')+'Test again':icon('play')+'Start test';
     $('progress').hidden=!value;
     $('mode').disabled=value;
-    $('history-tab').disabled=value;
-    $('history-tab').title=value?'Finish or stop this test to open history':'';
+    $('test-tab').classList.toggle('active-test',value);
     document.body.classList.toggle('running',value);
     RelayMeter.run(value);
   }
@@ -210,23 +273,47 @@
     controller=new AbortController();
     const mode=prefs.mode;
     const previous=result;
+    const previousNetwork=network;
+    const signal=controller.signal;
+    signal.addEventListener('abort',()=>window.desktop?.stopProbe(),{once:true});
+    network={pending:prefs.probe && !!window.desktop,probes:prefs.probe?null:false};
+    revealed=false;
     result=null;
     busy(true);
     try{
       performance.clearResourceTimings();
-      const snapshot=await SpeedEngine.run({mode,signal:controller.signal,onUpdate:update});
-      result={...snapshot,mode,date:new Date().toISOString()};
+      const lookup=trace(signal);
+      const probes=network.pending?desktop.probe().catch(()=>null).then(value=>{
+        if(!signal.aborted){network.pending=false;network.probes=value;drawNetwork();}
+      }):Promise.resolve();
+      const snapshot=await SpeedEngine.run({mode,signal,onNetwork:networkUpdate,onUpdate:state=>{
+        if(state.phase!=='complete') update(state);
+      }});
+      if(network.pending){
+        $('phase').textContent='Checking loss';
+        $('bar').style.setProperty('--fraction','99%');
+        $('percent').textContent='99%';
+      }
+      await Promise.all([lookup,probes]);
+      signal.throwIfAborted();
+      network.finished=true;
+      result={...snapshot,mode,date:new Date().toISOString(),server:snapshot.server||network.server||null,
+        city:network.city,country:network.country,probes:network.probes};
+      update(result);
       if(prefs.history){
         history.unshift(result);
         history=history.slice(0,100);
         save('history',history);
       }
     }catch(error){
+      controller.abort();
       if(error.name==='AbortError'){
         result=previous;
+        network=previousNetwork;
         update(previous ?? {});
         notify('Test stopped');
       }else{
+        network={};
         update({phase:'error'});
         $('failure').textContent=error.message||'Could not finish this test. Try again.';
         $('failure').hidden=false;
@@ -234,6 +321,8 @@
     }finally{
       controller=null;
       busy(false);
+      if($('modal').open && $('retest')) $('retest').disabled=false;
+      if(!$('history-page').hidden)renderHistory();
     }
   }
   $('action').onclick=start;
@@ -265,12 +354,16 @@
     modal('Test results',`
       <p class="meta">${dateOf(row)} · ${timeOf(row)} · Cloudflare${row.server?' '+row.server:''} · ${nameOf(row.mode)} · ${(row.bytes/1e6).toFixed(1)} MB · ${row.duration.toFixed(1)} s</p>
       <div class="plots">${plot(row,'download')}${plot(row,'upload')}</div>
+      <p class="network-summary" id="connection-summary"></p>
       <h3>Latency and jitter</h3>
       <div class="latencies">${latency('Idle',row.latency)}${latency('Downloading',row.downLatency)}${latency('Uploading',row.upLatency)}${latency('Jitter',row.jitter)}</div>
       ${row.downLatency==null || row.upLatency==null?'<p class="fine">A dash means no latency probe completed under that load.</p>':''}
       <h3>Connection quality</h3><div class="ratings">${ratings(row)}</div>
       <p class="fine">Relay estimates these ratings from speed, delay and jitter. They don’t account for packet loss or the route to a particular service.</p>
       <div class="actions"><button class="secondary" id="save-one">${icon('export')} Export CSV</button><button class="secondary" id="retest">${icon('again')} Run ${nameOf(row.mode)} · ${row.mode==='quick'?20:150} MB max</button></div>`,'results');
+    $('connection-summary').textContent='Location · '+(locationOf(row)||'Unavailable')+'   /   Packet loss · '+lossOf(row)+
+      (hasLoss(row)?' ('+row.probes.received+'/10 replies from 1.1.1.1)':'');
+    $('retest').disabled=!!controller;
     $('save-one').onclick=()=>exportCSV([row]);
     $('retest').onclick=()=>{
       close();
@@ -283,18 +376,20 @@
   }
   $('details').onclick=()=>showResult(result);
   function renderHistory(){
-    $('history-note').textContent=!prefs.history?'Saving new results is off in Settings.':
+    $('history-note').textContent=controller?'Test in progress. Return to Speed test for live readings.':!prefs.history?'Saving new results is off in Settings.':
       persistent?'Up to 100 tests saved on this device.':'Storage unavailable. New tests last until you close Relay.';
     $('empty-note').textContent=prefs.history?'Complete a speed test to see your results here.':'Enable history in Settings to save future tests.';
     $('empty').hidden=history.length>0;
     $('history-table').hidden=!history.length;
-    $('export').disabled=$('clear').disabled=!history.length;
+    $('export').disabled=!history.length;
+    $('clear').disabled=!history.length || !!controller;
     $('rows').replaceChildren();
     history.forEach(row=>{
       const btn=document.createElement('button');
       btn.className='history-grid';
       btn.innerHTML=`<span class="when">${dateOf(row)}<small>${timeOf(row)} · ${nameOf(row.mode)}${row.server?' · '+row.server:''}</small></span>`+
-        keys.map(k=>`<span class="${k}">${format(row[k],k)} <small>${definitions[k][1]}</small></span>`).join('')+icon('right');
+        keys.map(k=>`<span class="${k}">${format(row[k],k)} <small>${definitions[k][1]}</small></span>`).join('')+
+        '<span>'+(hasLoss(row)?lossOf(row):'—')+'</span>'+icon('right');
       btn.onclick=()=>showResult(row);
       $('rows').append(btn);
     });
@@ -316,14 +411,14 @@
     $('cancel').onclick=close;
     $('confirm').onclick=()=>{
       history=[];save('history',history);
-      result=null;update();busy(false);
+      network={};revealed=false;result=null;update();busy(false);
       $('failure').hidden=true;
       close();renderHistory();
     };
   };
   async function exportCSV(items){
-    const rows=['UTC timestamp,Test mode,Cloudflare server,Download (Mbps),Upload (Mbps),Idle latency (ms),Jitter (ms),Download latency (ms),Upload latency (ms),Payload (bytes),Duration (s)'];
-    for(const r of items)rows.push([new Date(r.date).toISOString(),r.mode,r.server,...keys.map(k=>r[k].toFixed(3)),r.downLatency?.toFixed(3),r.upLatency?.toFixed(3),r.bytes,r.duration.toFixed(2)].join(','));
+    const rows=['UTC timestamp,Test mode,Cloudflare server,Download (Mbps),Upload (Mbps),Idle latency (ms),Jitter (ms),Download latency (ms),Upload latency (ms),Payload (bytes),Duration (s),City,Country code,ICMP loss (%)'];
+    for(const r of items)rows.push([new Date(r.date).toISOString(),r.mode,r.server,...keys.map(k=>r[k].toFixed(3)),r.downLatency?.toFixed(3),r.upLatency?.toFixed(3),r.bytes,r.duration.toFixed(2),safeCity(r.city),countryName(r.country)?r.country:'',hasLoss(r)?(10-r.probes.received)*10:''].join(','));
     const csv=rows.join('\r\n')+'\r\n';
     try{
       if(window.desktop){
