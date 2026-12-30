@@ -2,14 +2,25 @@
 
 A desktop internet speed test for Windows and macOS. Relay measures the connection from this computer to Cloudflare's edge. The interface, sampling profiles, and quality estimates are specific to Relay.
 
-![Relay speed test window](assets/preview.png)
+[![Latest release](https://img.shields.io/github/v/release/gavinforsberg/Relay)](https://github.com/gavinforsberg/Relay/releases/latest)
+[![License](https://img.shields.io/badge/license-MIT-037c61)](LICENSE)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-3167ed)](#install)
 
-## Open Relay
+## Install
 
-- **Windows x64** — Open `dist/Relay/Relay.exe`. To move it to another computer, copy `dist/Relay-Windows-x64.zip` and extract the entire archive. Keep the executable beside its supporting files.
-- **macOS** — Choose `dist/Relay-macOS-Apple-Silicon.zip` for an M-series Mac or `dist/Relay-macOS-Intel.zip` for an Intel Mac. Extract on the Mac to preserve framework links, move Relay.app to Applications, and open it.
+| Relay 1.1.0 | Download | Installation |
+| --- | --- | --- |
+| Windows x64 | [Portable app (.zip)](https://github.com/gavinforsberg/Relay/releases/download/v1.1.0/Relay-Windows-x64.zip) | Extract the entire archive and open **Relay.exe**. Keep its supporting files alongside it. |
+| macOS · Apple silicon | [Mac app (.zip)](https://github.com/gavinforsberg/Relay/releases/download/v1.1.0/Relay-macOS-Apple-Silicon.zip) | Extract on the Mac to preserve framework links and move **Relay.app** to **Applications**. |
+| macOS · Intel | [Mac app (.zip)](https://github.com/gavinforsberg/Relay/releases/download/v1.1.0/Relay-macOS-Intel.zip) | Extract on the Mac and move **Relay.app** to **Applications**. |
+
+[Release notes](https://github.com/gavinforsberg/Relay/releases/tag/v1.1.0) · [SHA-256 checksums](https://github.com/gavinforsberg/Relay/releases/download/v1.1.0/SHA256SUMS.txt)
 
 The archives built on Windows have no publisher signature or Apple notarization. Operating systems may display a warning or block an unverified app. For a local macOS build with an ad hoc signature, see the build instructions below.
+
+## Overview
+
+<img src="./assets/preview.png" alt="Relay speed test window" width="1000">
 
 ## Test your connection
 
@@ -41,7 +52,9 @@ These are Relay's rule-of-thumb ratings. Delay uses the highest available median
 | Gaming | Delay ≤60 ms and jitter ≤12 ms | Delay ≤120 ms and jitter ≤30 ms |
 | Video calls | Both rates ≥5 Mbps, delay ≤120 ms and jitter ≤20 ms | Both rates ≥1.5 Mbps, delay ≤220 ms and jitter ≤40 ms |
 
-## Rebuild from source
+## Development
+
+Local builds produce `dist/Relay/Relay.exe` and the platform ZIP files in `dist/`.
 
 Packaging needs Python 3.10 or later. The first command downloads the selected official Electron 45.8.2 archive and verifies its pinned SHA-256. The application uses the bundled runtime and assets with no external package install at launch.
 
@@ -69,3 +82,7 @@ For both Mac architectures, fetch `darwin-arm64` and `darwin-x64` separately, th
 - To run desktop checks, first build Windows, then install the development tools with `npm install` and run `npm run test:desktop`. The suite launches the packaged app in a new temporary profile under `.cache`, checks cancellation and error handling, and exercises history, export, and restart. Set `RELAY_EXE` to override the executable path.
 - `npm run test:live` contacts Cloudflare for one Quick test. It uses up to 20 MB of test payload and runs the export and history checks.
 - The committed icon files are generated from `app/mark.svg` by `node tools/build_icons.cjs`. The bundled Inter font license is in `app/fonts/OFL.txt`. Electron and Chromium license files accompany each binary distribution.
+
+## License
+
+Relay is available under the [MIT License](LICENSE).
