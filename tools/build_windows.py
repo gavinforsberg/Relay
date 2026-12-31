@@ -6,6 +6,7 @@ import hashlib
 import json
 import shutil
 import struct
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -105,6 +106,7 @@ def brand(exe, version):
 
 
 def stage(folder):
+    subprocess.run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "updates/release.ps1", "Build"], cwd=ROOT, check=True)
     package = json.loads((APP / "package.json").read_text(encoding="utf-8"))
     if not (APP / package["main"]).is_file():
         raise FileNotFoundError(package["main"])
@@ -115,6 +117,7 @@ def stage(folder):
     exe = folder / "Relay.exe"
     (folder / "electron.exe").rename(exe)
     brand(exe, package["version"])
+    shutil.copy2(ROOT / "updates/Relay.Update.exe", folder)
     shutil.copytree(APP, folder / "resources/app", ignore=shutil.ignore_patterns(".*", "node_modules"))
 
 

@@ -209,7 +209,9 @@
         <input type="checkbox" role="switch" id="reduce" ${prefs.reduce?'checked':''}></label>
       <label class="between row"><div><b>Measure packet loss</b><p>Send 10 pings to 1.1.1.1 during each test.</p></div>
         <input type="checkbox" role="switch" id="probe" ${prefs.probe?'checked':''} ${controller?'disabled':''}></label>
-      <p class="version">Relay 1.1.0 · Independent speed test using Cloudflare’s network</p>`);
+      ${window.desktop?.platform === 'win32' ? '<button id="check-updates" class="row">Check for Updates</button>' : ''}
+      <p class="version">Relay 1.2.0 · Independent speed test using Cloudflare’s network</p>`);
+    if ($('check-updates')) $('check-updates').onclick = () => desktop.checkForUpdates();
     $('profile').value=prefs.mode;
     $('content').onchange=()=>{
       prefs.mode=$('profile').value;

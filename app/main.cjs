@@ -90,6 +90,9 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(isMac ? Menu.buildFromTemplate([
       { role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }
     ]) : null);
+    ipcMain.on('relay-update', event => {
+      if (process.platform === 'win32' && trusted(event)) checkForUpdates();
+    });
     ipcMain.handle('save-csv', async (event, csv) => {
       if (event.sender !== windowRef?.webContents || event.senderFrame !== event.sender.mainFrame ||
           event.senderFrame.url !== localURL || typeof csv !== 'string' || csv.length > 500000) {
@@ -109,4 +112,13 @@ if (!app.requestSingleInstanceLock()) {
     app.on('activate', () => { if (!windowRef) createWindow(); });
   });
   app.on('window-all-closed', () => { if (!isMac) app.quit(); });
+}
+
+function checkForUpdates() {
+  const updater = path.join(path.dirname(process.execPath), 'Relay.Update.exe');
+  const child = require('node:child_process').spawn(updater, [String(process.pid)], {
+    detached: true, stdio: 'ignore'
+  });
+  child.once('error', () => dialog.showErrorBox('Check for Updates', 'Use the packaged Windows release to check for updates.'));
+  child.unref();
 }

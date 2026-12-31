@@ -8,13 +8,15 @@ A desktop internet speed test for Windows and macOS. Relay measures the connecti
 
 ## Install
 
-| Relay 1.1.0 | Download | Installation |
+| Relay 1.2.0 | Download | Installation |
 | --- | --- | --- |
-| Windows x64 | [Portable app (.zip)](https://github.com/gavinforsberg/Relay/releases/download/v1.1.0/Relay-Windows-x64.zip) | Extract the entire archive and open **Relay.exe**. Keep its supporting files alongside it. |
-| macOS · Apple silicon | [Mac app (.zip)](https://github.com/gavinforsberg/Relay/releases/download/v1.1.0/Relay-macOS-Apple-Silicon.zip) | Extract on the Mac to preserve framework links and move **Relay.app** to **Applications**. |
-| macOS · Intel | [Mac app (.zip)](https://github.com/gavinforsberg/Relay/releases/download/v1.1.0/Relay-macOS-Intel.zip) | Extract on the Mac and move **Relay.app** to **Applications**. |
+| Windows x64 | [Portable app (.zip)](https://github.com/gavinforsberg/Relay/releases/download/v1.2.0/Relay-Windows-x64.zip) | Extract the entire archive and open **Relay.exe**. Keep its supporting files alongside it. |
+| macOS (1.1.0) · Apple silicon | [Mac app (.zip)](https://github.com/gavinforsberg/Relay/releases/download/v1.1.0/Relay-macOS-Apple-Silicon.zip) | Extract on the Mac to preserve framework links and move **Relay.app** to **Applications**. |
+| macOS (1.1.0) · Intel | [Mac app (.zip)](https://github.com/gavinforsberg/Relay/releases/download/v1.1.0/Relay-macOS-Intel.zip) | Extract on the Mac and move **Relay.app** to **Applications**. |
 
-[Release notes](https://github.com/gavinforsberg/Relay/releases/tag/v1.1.0) · [SHA-256 checksums](https://github.com/gavinforsberg/Relay/releases/download/v1.1.0/SHA256SUMS.txt)
+**Windows updates** · Choose **Settings → Check for Updates** in Relay 1.2.0 or later. The app checks GitHub only on request. Confirm the download, then save your work and exit Relay when prompted. The updater verifies the signed release manifest and the download’s SHA-256 hash before opening a new portable copy. Keep the path shown for future launches. Older versions need a manual download first.
+
+[Release notes](https://github.com/gavinforsberg/Relay/releases/tag/v1.2.0) · [SHA-256 checksums](https://github.com/gavinforsberg/Relay/releases/download/v1.2.0/SHA256SUMS.txt)
 
 The archives built on Windows have no publisher signature or Apple notarization. Operating systems may display a warning or block an unverified app. For a local macOS build with an ad hoc signature, see the build instructions below.
 
@@ -53,6 +55,8 @@ These are Relay's rule-of-thumb ratings. Delay uses the highest available median
 | Video calls | Both rates ≥5 Mbps, delay ≤120 ms and jitter ≤20 ms | Both rates ≥1.5 Mbps, delay ≤220 ms and jitter ≤40 ms |
 
 ## Development
+
+See [Windows update signing](updates/README.md) before publishing a release.
 
 Local builds produce `dist/Relay/Relay.exe` and the platform ZIP files in `dist/`.
 
